@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>管理画面</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <style>
+        .admin-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 16px;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 8px;
+            margin: 20px 0;
+            border-bottom: 2px solid #eee;
+        }
+
+        .admin-tab {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            background: #eee;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .admin-tab.active {
+            background: #ffb6c9;
+            font-weight: bold;
+        }
+
+        .admin-count {
+            display: inline-block;
+            margin-left: 5px;
+            padding: 2px 7px;
+            background: white;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .post-card {
+            margin-bottom: 10px;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+        }
+
+        .post-summary {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .post-info {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .post-info p {
+            margin: 4px 0;
+        }
+
+        .post-meta {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .post-status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: #fff0c9;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .post-status.approved {
+            background: #d9f5df;
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .small-button {
+            padding: 7px 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f7f7f7;
+            cursor: pointer;
+            font-size: 13px;
+            color: #222;
+            text-decoration: none;
+        }
+
+        .small-button:hover {
+            background: #eee;
+        }
+
+        .post-details {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        .post-image {
+            display: block;
+            max-width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .edit-form {
+            margin-top: 16px;
+            padding: 14px;
+            background: #f7f7f7;
+            border-radius: 10px;
+        }
+
+        .edit-form input,
+        .edit-form select,
+        .edit-form textarea {
+            box-sizing: border-box;
+            max-width: 100%;
+        }
+
+        .edit-form input[type="text"],
+        .edit-form select,
+        .edit-form textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        .edit-form label {
+            display: block;
+            margin-top: 12px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .admin-button {
+            margin-top: 10px;
+        }
+
+        .danger-button {
+            color: #b00020;
+        }
+
+        .empty-message {
+            padding: 25px;
+            text-align: center;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            .admin-container {
+                padding: 10px;
+            }
+
+            .post-summary {
+                align-items: flex-start;
+            }
+
+            .post-actions {
+                width: 100%;
+            }
+
+            .admin-tab {
+                flex: 1;
+                padding: 10px 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="admin-container">
+
+    <div class="admin-header">
+        <h2>管理画面</h2>
+
+<form action="/admin/logout" method="POST">
+
+    <input type="hidden" name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <button type="submit">
+        ログアウト
+    </button>
+
+</form>
+    </div>
+
+    <p>投稿された写真を確認するよ！！！！</p>
+
+    <details>
+        <summary>管理メモを表示</summary>
+        <p>
+            キャラクター：A未来 B静香 C翼 D百合子<br>
+            状態：Xグラスタ Yアクスタ Zギフ ZAミニ ZBタピ ZCその他<br>
+            番号：1LV 2風景 3めし 4おでかけ 5その他<br>
+            どうみても間違いだろ！って感じのやつだけ修正する！！
+        </p>
+    </details>
+
+    <!-- タブ -->
+    <div class="admin-tabs">
+        <button
+            type="button"
+            class="admin-tab active"
+            data-filter="pending"
+        >
+            未承認
+            <span class="admin-count" id="pending-count">0</span>
+        </button>
+
+        <button
+            type="button"
+            class="admin-tab"
+            data-filter="approved"
+        >
+            承認済み
+            <span class="admin-count" id="approved-count">0</span>
+        </button>
+    </div>
+
+    <p id="list-description">確認が必要な投稿です。</p>
+
+    <div id="post-list">
+
+        {% for post in posts %}
+
+        <div
+            class="post-card"
+            data-status="{{ 'pending' if post['status'] == 'pending' else 'approved' }}"
+        >
+
+            <!-- コンパクトな一覧 -->
+            <div class="post-summary">
+
+                <div class="post-info">
+                    <strong>
+                        投稿 #{{ post["id"] }}
+                    </strong>
+
+                    <p class="post-meta">
+                        {{ post["character"] }}
+                        /
+                        {{ post["condition"] }}
+                        /
+                        {{ post["number"] }}
+                    </p>
+
+                    <p class="post-meta">
+                        {{ post["comment"] or "コメントなし" }}
+                    </p>
+                </div>
+
+                <span class="post-status
+                    {{ 'approved' if post['status'] != 'pending' else '' }}">
+                    {{ '承認済み' if post['status'] != 'pending' else '未承認' }}
+                </span>
+
+                <div class="post-actions">
+
+                    {% if post["status"] == "pending" %}
+
+                    <form
+                        action="{{ url_for('admin_approve', post_id=post['id']) }}"
+                        method="POST"
+                    >
+                            <input type="hidden" name="csrf_token"
+                            value="{{ csrf_token() }}">
+                        <button
+                            type="submit"
+                            class="small-button"
+                        >
+                            承認!
+                        </button>
+                    </form>
+
+                    {% endif %}
+
+                    <button
+                        type="button"
+                        class="small-button"
+                        onclick="toggleDetails(this)"
+                    >
+                        詳細・修正 ▼
+                    </button>
+
+                    <form
+                        action="{{ url_for('admin_delete', post_id=post['id']) }}"
+                        method="POST"
+                        onsubmit="return confirm('投稿 #{{ post['id'] }} を削除しますか？');"
+                    >
+                            <input type="hidden" name="csrf_token"
+                            value="{{ csrf_token() }}">
+                        <button
+                            type="submit"
+                            class="small-button danger-button"
+                        >
+                            削除
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+
+            <!-- 詳細は必要なときだけ表示 -->
+            <div class="post-details" hidden>
+
+                <img
+                    src="{{ url_for('admin_image', filename=post['image_filename']) }}"
+                    class="post-image"
+                    alt="投稿 #{{ post['id'] }} の写真"
+                    loading="lazy"
+                >
+
+                <p>
+                    緯度：{{ post["latitude"] }}<br>
+                    経度：{{ post["longitude"] }}
+                </p>
+
+                <!-- 投稿編集フォーム -->
+                <form
+                    action="{{ url_for('admin_edit', post_id=post['id']) }}"
+                    method="POST"
+                    class="edit-form"
+                >
+                            <input type="hidden" name="csrf_token"
+                            value="{{ csrf_token() }}">
+
+                    <h4>✏️ 投稿内容を修正</h4>
+
+                    <label>キャラクター</label>
+                    <select name="character">
+                        <option value="A" {% if post["character"] == "A" %}selected{% endif %}>A：未来</option>
+                        <option value="B" {% if post["character"] == "B" %}selected{% endif %}>B：静香</option>
+                        <option value="C" {% if post["character"] == "C" %}selected{% endif %}>C：翼</option>
+                        <option value="D" {% if post["character"] == "D" %}selected{% endif %}>D：百合子</option>
+                    </select>
+
+                    <label>状態</label>
+                    <select name="condition">
+                        <option value="X" {% if post["condition"] == "X" %}selected{% endif %}>X：グラスタ</option>
+                        <option value="Y" {% if post["condition"] == "Y" %}selected{% endif %}>Y：アクスタ</option>
+                        <option value="Z" {% if post["condition"] == "Z" %}selected{% endif %}>Z：ギフ</option>
+                        <option value="ZA" {% if post["condition"] == "ZA" %}selected{% endif %}>ZA：ミニ</option>
+                        <option value="ZB" {% if post["condition"] == "ZB" %}selected{% endif %}>ZB：タピ</option>
+                        <option value="ZC" {% if post["condition"] == "ZC" %}selected{% endif %}>ZC：その他</option>
+                    </select>
+
+                    <label>番号</label>
+                    <select name="number">
+                        <option value="1" {% if post["number"]|string == "1" %}selected{% endif %}>1：LV</option>
+                        <option value="2" {% if post["number"]|string == "2" %}selected{% endif %}>2：風景</option>
+                        <option value="3" {% if post["number"]|string == "3" %}selected{% endif %}>3：めし</option>
+                        <option value="4" {% if post["number"]|string == "4" %}selected{% endif %}>4：おでかけ</option>
+                        <option value="5" {% if post["number"]|string == "5" %}selected{% endif %}>5：その他</option>
+                    </select>
+
+                    <label>緯度</label>
+                    <input
+                        type="text"
+                        name="latitude"
+                        value="{{ post['latitude'] }}"
+                    >
+
+                    <label>経度</label>
+                    <input
+                        type="text"
+                        name="longitude"
+                        value="{{ post['longitude'] }}"
+                    >
+
+                    <label>コメント</label>
+                    <textarea
+                        name="comment"
+                        rows="4"
+                    >{{ post["comment"] or "" }}</textarea>
+
+                    <button
+                        type="submit"
+                        class="mirai-button admin-button"
+                    >
+                        💾 この投稿を更新
+                    </button>
+
+                </form>
+
+                <p>
+                    現在の状態：
+                    <strong>{{ post["status"] }}</strong>
+                </p>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+        <p class="empty-message">
+            投稿はまだありません♪
+        </p>
+
+        {% endfor %}
+
+    </div>
+
+    <p id="empty-filter-message" class="empty-message" hidden>
+        このカテゴリの投稿はありません♪
+    </p>
+
+</div>
+
+<script>
+    // 投稿の詳細表示を切り替える
+    function toggleDetails(button) {
+        const card = button.closest(".post-card");
+        const details = card.querySelector(".post-details");
+
+        details.hidden = !details.hidden;
+
+        button.textContent = details.hidden
+            ? "詳細・修正 ▼"
+            : "詳細を閉じる ▲";
+    }
+
+    // 未承認・承認済みのタブ切り替え
+    const tabs = document.querySelectorAll(".admin-tab");
+    const cards = document.querySelectorAll(".post-card");
+
+    const pendingCount = document.getElementById("pending-count");
+    const approvedCount = document.getElementById("approved-count");
+    const description = document.getElementById("list-description");
+    const emptyMessage = document.getElementById("empty-filter-message");
+
+    let currentFilter = "pending";
+
+    // 投稿件数を数える
+    pendingCount.textContent =
+        document.querySelectorAll('.post-card[data-status="pending"]').length;
+
+    approvedCount.textContent =
+        document.querySelectorAll('.post-card[data-status="approved"]').length;
+
+    function changeTab(filter) {
+        currentFilter = filter;
+
+        tabs.forEach(tab => {
+            tab.classList.toggle(
+                "active",
+                tab.dataset.filter === filter
+            );
+        });
+
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const visible = card.dataset.status === filter;
+
+            card.hidden = !visible;
+
+            if (!visible) {
+                const details = card.querySelector(".post-details");
+                details.hidden = true;
+
+                const button = card.querySelector(
+                    ".post-actions button[onclick]"
+                );
+
+                if (button) {
+                    button.textContent = "詳細・修正 ▼";
+                }
+            } else {
+                visibleCount++;
+            }
+        });
+
+        description.textContent =
+            filter === "pending"
+                ? "確認が必要な投稿です。"
+                : "承認済みの投稿です。";
+
+        emptyMessage.hidden = visibleCount !== 0;
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            changeTab(tab.dataset.filter);
+        });
+    });
+
+    // 最初は未承認だけを表示
+    changeTab(currentFilter);
+</script>
+
+</body>
+</html>
