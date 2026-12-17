@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>ログイン画面</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="upload-container">
+
+    <h2>管理者ログインページ</h2>
+
+    {% if error %}
+        <p style="color:red;">
+            {{ error }}
+        </p>
+    {% endif %}
+
+    <form action="/admin/login" method="POST">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <input
+            type="password"
+            name="password"
+            placeholder="パスワード"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+        >
+
+        <br><br>
+
+        <button type="submit" class="mirai-button">
+            ログイン♪
+        </button>
+
+    </form>
+
+</div>
+
+</body>
+</html>
