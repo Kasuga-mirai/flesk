@@ -930,10 +930,10 @@ def admin_migrate():
                 name = info.filename
 
                 if "\\" in name or name.startswith("/"):
-                    raise ValueError("不正なファイルパスです")
+                    raise ValueError(f"不正なファイルパスです: {name!r}")
 
                 if ".." in name.split("/"):
-                    raise ValueError("不正なファイルパスです")
+                    raise ValueError(f"不正なファイルパスです: {name!r}")
 
                 if (info.external_attr >> 16) & 0o170000 == 0o120000:
                     raise ValueError("シンボリックリンクは許可されません")
