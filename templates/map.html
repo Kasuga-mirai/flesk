@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+
+<meta property="og:title" content="写真投稿">
+<meta property="og:image" content="https://www.mirai-cha.link/static/name.jpg">
+
+
+<title>アイドルおでかけマップ！！</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+
+
+<style>
+body {
+    background-image: url("/static/lily2.png");
+    background-size: cover;
+    background-position: center;
+}
+
+@media (max-width: 600px) {
+    body {
+        background-image: url("/static/lily2_m.png");
+        background-size: cover;
+        background-position: center;
+    }
+}
+</style>
+
+
+<meta name="viewport"
+   content="width=device-width, initial-scale=1.0">
+
+</head>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<body>
+
+<h2>
+    アイドルマップおでかけマップ！！！
+</h2>
+
+<h3>
+みなさんのアイドルとのおでかけ写真をアップロードして、世界中を埋め尽くしませんか!?<br>
+アップロードフォームは下のボタンから！投稿後，こちらでチェックしてから反映されます！
+</h3>
+アイドル追加希望は<br>
+<a href="https://forms.gle/ReSTEHB37zzAWbN7A">ここ！！</a>
+<br>
+にてお受けしております（ミリオンライブじゃなくても，全然いいですよ♪）
+
+<button
+class="top-button"
+onclick="location.href='/map_upload'"
+>
+
+投稿はこちらから！！！<br>
+
+</button>
+
+<div id="filter-buttons">
+
+    <button class="active" onclick="filterPosts('all', this)">
+        全部
+    </button>
+
+    <button onclick="filterPosts('A', this)">
+        春日未来
+    </button>
+
+    <button onclick="filterPosts('B', this)">
+        最上静香
+    </button>
+
+    <button onclick="filterPosts('C', this)">
+        伊吹翼
+    </button>
+
+    <button onclick="filterPosts('D', this)">
+        七尾百合子
+    </button>
+
+</div>
+
+<div id="map"></div>
+
+
+
+
+<button
+class="top-button"
+onclick="location.href='/'"
+
+>
+← トップに戻る
+
+
+</button>
+
+<!-- ========================= -->
+
+<!-- JavaScript -->
+
+<!-- ========================= -->
+
+<script>
+
+const characterIcons = {
+    "A": "/static/mirai_icon.png",
+    "B": "/static/shizuka_icon.png",
+    "C": "/static/tsubasa_icon.png",
+    "D": "/static/yuriko_icon.png"
+};
+
+// Flaskから承認済み投稿を受け取る
+const mapPosts = {{ posts | tojson }};
+
+
+
+
+// 地図を作成
+const map = L.map("map").setView([35.6812, 139.7671], 5);
+
+
+// OpenStreetMap
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution: '&copy; OpenStreetMap contributors'
+    }
+).addTo(map);
+
+
+// キャラクター名
+const characterNames = {
+    "A": "春日未来",
+    "B": "最上静香",
+    "C": "伊吹翼",
+    "D": "七尾百合子"
+};
+
+
+// 承認済み投稿を地図に表示
+// =========================
+// 現在表示しているマーカー
+// =========================
+
+let markers = [];
+
+
+// =========================
+// 投稿を表示する関数
+// =========================
+
+function filterPosts(character, button) {
+
+    // -------------------------
+    // ① 現在のマーカーを全部削除
+    // -------------------------
+
+    markers.forEach(marker => {
+        map.removeLayer(marker);
+    });
+
+    markers = [];
+
+
+    // -------------------------
+    // ② 投稿を絞り込む
+    // -------------------------
+
+    const filteredPosts = mapPosts.filter(post => {
+
+        // 「全部」の場合
+        if (character === "all") {
+            return true;
+        }
+
+        // 指定したアイドルだけ
+        return post.character === character;
+    });
+
+
+    // -------------------------
+    // ③ 絞り込んだ投稿を表示
+    // -------------------------
+
+    filteredPosts.forEach(post => {
+
+        // =========================
+        // キャラクターごとの画像
+        // =========================
+
+        const iconImage =
+            characterIcons[post.character] ??
+            "/static/characters/default.png";
+
+
+        // =========================
+        // ピンを作成
+        // =========================
+
+        const icon = L.divIcon({
+
+            className: "",
+
+            html: `
+                <div style="
+                    position: relative;
+                    width: 50px;
+                    height: 65px;
+                ">
+
+                    <img
+                        src="${iconImage}"
+                        style="
+                            width: 50px;
+                            height: 50px;
+                            object-fit: cover;
+                            border-radius: 50%;
+                            border: 3px solid white;
+                            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+                            display: block;
+                        "
+                    >
+
+                    <div style="
+                        position: absolute;
+                        bottom: 0;
+                        left: 16px;
+                        width: 0;
+                        height: 0;
+                        border-left: 9px solid transparent;
+                        border-right: 9px solid transparent;
+                        border-top: 18px solid white;
+                    "></div>
+
+                </div>
+            `,
+
+            iconSize: [50, 65],
+            iconAnchor: [25, 65],
+            popupAnchor: [0, -65]
+        });
+
+
+        // =========================
+        // 投稿画像
+        // =========================
+
+        const imageUrl =
+            "/map_images/" + post.image_filename;
+
+
+        // =========================
+        // ポップアップ
+        // =========================
+
+        const popup = `
+            <div style="
+                text-align: center;
+                max-width: 700px;
+            ">
+
+                <img
+                    src="${imageUrl}"
+                    style="
+                        width: 100%;
+                        height: auto;
+                        display: block;
+                        margin: 0 auto;
+                    "
+                >
+
+                <p>
+                    ${characterNames[post.character]
+                        ?? post.character
+                        ?? ""}
+                </p>
+
+                <p>
+                    <strong>ひとこと</strong><br>
+                    ${post.comment ?? ""}
+                </p>
+
+            </div>
+        `;
+
+
+        // =========================
+        // マーカーを作成
+        // =========================
+
+        const marker = L.marker(
+            [post.latitude, post.longitude],
+            {
+                icon: icon
+            }
+        )
+        .addTo(map)
+        .bindPopup(popup, {
+            maxWidth: window.innerWidth <= 600 ? 350 : 700,
+            minWidth: window.innerWidth <= 600 ? 250 : 300
+        });
+
+
+        // =========================
+        // マーカーを記録
+        // =========================
+
+        markers.push(marker);
+
+    });
+
+
+    // =========================
+    // ボタンの選択状態
+    // =========================
+
+    document
+        .querySelectorAll("#filter-buttons button")
+        .forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+    if (button) {
+        button.classList.add("active");
+    }
+}
+
+
+// =========================
+// 最初は「全部」を表示
+// =========================
+
+filterPosts(
+    "all",
+    document.querySelector("#filter-buttons button")
+);
+
+
+</script>
+
+</body>
+</html>
