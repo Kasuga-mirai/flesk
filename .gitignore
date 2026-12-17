@@ -1,0 +1,6 @@
+map.db
+counter.db
+map_images/
+.env
+__pycache__/
+*.py[cod]
