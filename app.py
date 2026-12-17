@@ -927,7 +927,7 @@ def admin_migrate():
 
             for info in zf.infolist():
 
-                name = info.filename
+                name = info.filename.replace("\\", "/")
 
                 if "\\" in name or name.startswith("/"):
                     raise ValueError(f"不正なファイルパスです: {name!r}")
